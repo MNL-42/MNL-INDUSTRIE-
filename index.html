@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MNL INDUSTRIE</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#030308"><meta name="apple-mobile-web-app-capable" content="yes">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta property="og:type" content="website"><meta property="og:url" content="https://mnl-42.github.io/MNL-INDUSTRIE-/"><meta property="og:title" content="MNL INDUSTRIE : nos applications"><meta property="og:description" content="Découvre nos sites et applications, et donne ton étoile."><meta property="og:image" content="https://mnl-42.github.io/MNL-INDUSTRIE-/og.png"><meta name="twitter:card" content="summary_large_image"><title>MNL INDUSTRIE</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#030308"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Page futuriste de MNL INDUSTRIE : sa vision, son premier produit Melia et un contact WhatsApp, sur fond sombre avec un globe de points animé.">
 <meta name="description" content="MNL INDUSTRIE construit des technologies qui résolvent de vrais problèmes. Premier produit : Melia."><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237c5cff'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
@@ -81,7 +81,7 @@ section{max-width:1200px}
 </style></head><body>
 <nav><b>MNL</b><div class="tabs"><a href="#accueil">Accueil</a><a href="#sites">Sites &amp; applis</a><a href="#videos">Vidéos</a><a href="#melia">Melia</a><a href="#vision">Vision</a><a href="#gestion" aria-label="Espace privé">🔒</a></div><button id="inst" hidden>Installer</button></nav>
 <main><div class="tab" id="t-accueil">
-<header><canvas id="c" aria-hidden="true"></canvas><h1>Construire<span>ce qui vient.</span></h1><p>Des technologies pensées pour résoudre de vrais problèmes, à grande échelle.</p><div><a class="btn" href="#sites">Sites et applications</a></div></header>
+<header><canvas id="c" aria-hidden="true"></canvas><h1>Construire<span>ce qui vient.</span></h1><p>Des technologies pensées pour résoudre de vrais problèmes, à grande échelle.</p><div><a class="btn" href="#sites">Sites et applications</a> <button type="button" class="btn" id="share" style="border:0;cursor:pointer">Partager</button></div></header>
 </div>
 <div class="tab pad" id="t-sites"><section><span class="k">Réalisations</span><h2>Nos sites et applications mobiles.</h2><div class="g" id="list"></div><p id="empty">Chargement…</p></section></div>
 <div class="tab pad" id="t-videos"><section><div class="feed" id="feed"></div></section></div>
@@ -160,6 +160,8 @@ if(!standalone&&/iphone|ipad/i.test(navigator.userAgent))$('inst').hidden=false;
 $('inst').onclick=async()=>{if(prompt_){prompt_.prompt();await prompt_.userChoice;prompt_=null;$('inst').hidden=true}else $('inst').textContent='Partager → Sur l’écran d’accueil'};
 addEventListener('click',()=>{if(!standalone)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})},{once:true});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('share').onclick=async e=>{const d={title:'MNL INDUSTRIE',text:'Découvre les applications de MNL INDUSTRIE et donne ton étoile ⭐',url:location.origin+location.pathname};
+  if(navigator.share)navigator.share(d).catch(()=>{});else{await navigator.clipboard.writeText(d.url);e.target.textContent='Lien copié'}};
 videos();
 $('login').onsubmit=async e=>{e.preventDefault();$('msg').textContent='Connexion…';
   try{const r=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('em').value,password:$('pw').value})}),j=await r.json();if(!r.ok)throw 0;token=j.access_token;
