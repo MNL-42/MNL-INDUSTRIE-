@@ -29,7 +29,8 @@ input,button{font:inherit;font-style:italic}
 .site h3{margin:12px 4px 2px;font-size:22px}.site p{margin:0 4px 12px;color:#a9a9c8;font-size:15px}
 form{display:grid;gap:10px;max-width:460px}input{padding:13px 18px;border-radius:99px;border:1px solid #ffffff24;background:#ffffff0c;color:#fff}button.btn{border:0;cursor:pointer}#msg{color:var(--b);min-height:1.6em}[hidden]{display:none!important}
 .tabs{flex:1}section{max-width:1200px}nav{max-width:1200px}#inst{border:0;border-radius:99px;padding:8px 12px;background:#fff;color:#07070f;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer}
-.feed{height:78svh;max-width:460px;margin:auto;overflow:auto;scroll-snap-type:y mandatory;border-radius:28px}.clip{position:relative;height:100%;scroll-snap-align:start;background:#000}.clip video{width:100%;height:100%;object-fit:contain}.clip p{position:absolute;left:16px;right:16px;top:12px;text-shadow:0 0 8px #000}.clip button{position:absolute;right:10px;bottom:70px}
+.feed{height:78svh;max-width:460px;margin:auto;overflow:auto;scroll-snap-type:y mandatory;border-radius:28px}.clip{position:relative;height:100%;scroll-snap-align:start;background:#000}.clip video{width:100%;height:100%;object-fit:contain}.clip p{position:absolute;left:16px;right:16px;top:12px;text-shadow:0 0 8px #000}.clip>.btn{position:absolute;left:12px;top:46px;border:0;padding:7px 14px}.side{position:absolute;right:10px;bottom:80px;display:flex;flex-direction:column;gap:10px}.side button{min-width:52px;height:52px;padding:0 8px;border-radius:99px;border:1px solid #ffffff30;background:#0a0a16bb;color:#fff;font-size:15px;cursor:pointer}.side button.on{background:#e11d63}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:65%;z-index:2;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:24px 24px 0 0;background:#0e0c22f7}.sheet ul{flex:1;overflow:auto;padding:0;list-style:none}.sheet li{margin-bottom:10px;overflow-wrap:anywhere;font-size:15px}.sheet li b{display:block;color:var(--b);font-size:13px}.sheet form{max-width:none;gap:6px}.sheet input{padding:9px 14px}.sheet .btn{padding:8px 14px;border:0;cursor:pointer}
 .act{display:flex;flex-wrap:wrap;gap:8px}.act .btn{border:0;cursor:pointer;padding:9px 15px}
 .stats{margin-top:40px}.nums{display:flex;gap:12px;flex-wrap:wrap}.nums div{padding:14px 20px;border-radius:20px;border:1px solid #ffffff20}.nums b{display:block;font-size:34px;color:var(--b)}
 .bars{display:flex;align-items:flex-end;gap:5px;height:180px;margin:18px 0 30px}.bars div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:10px}.bars i{display:block;border-radius:6px 6px 0 0;background:linear-gradient(var(--b),var(--a));min-height:3px}
@@ -136,8 +137,25 @@ async function videos(){
   try{const r=await api('/rest/v1/videos?select=*&order=created_at.desc');if(!r.ok)throw 0;const d=await r.json();$('feed').textContent=d.length?'':'Les vidéos arrivent bientôt.';
     d.forEach(v=>{const c=el('div','clip'),m=el('video','');m.src=U+'/storage/v1/object/public/videos/'+v.chemin;m.loop=m.muted=m.playsInline=m.controls=true;m.preload='metadata';c.append(m,el('p','',v.titre));
       if(token)c.append(sure('Retirer',async()=>{await api('/storage/v1/object/videos/'+v.chemin,{method:'DELETE',body:'{}'});await api('/rest/v1/videos?id=eq.'+v.id,{method:'DELETE'});videos()}));
-      $('feed').append(c);seen.observe(m)});
+      const side=el('div','side'),round=(t,label,f)=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-label',label);b.onclick=()=>f(b);side.append(b);return b};
+      const like=round('♥ '+v.likes,'J’aime',async b=>{const r=await api('/rest/v1/rpc/aimer',{method:'POST',body:JSON.stringify({p_video:v.id,p_qui:uid})});if(!r.ok)return;const n=await r.json(),on=n>v.likes;v.likes=n;store('l'+v.id,on?'1':'');b.textContent='♥ '+n;b.classList.toggle('on',on)});
+      if(store('l'+v.id))like.classList.add('on');
+      round('💬','Commentaires',()=>comments(c,v));
+      round('↗','Partager',async b=>{const url=location.origin+location.pathname+'?v='+v.id+'#videos';if(navigator.share)navigator.share({title:v.titre,url}).catch(()=>{});else{await navigator.clipboard.writeText(url);b.textContent='Copié'}});
+      c.append(side);$('feed').append(c);seen.observe(m);
+      if(new URLSearchParams(location.search).get('v')==v.id)setTimeout(()=>$('feed').scrollTop=c.offsetTop-$('feed').offsetTop,200)});
   }catch{$('feed').textContent='Impossible de charger les vidéos.'}
+}
+async function comments(c,v){
+  c.querySelector('.sheet')?.remove();const s=el('div','sheet'),ul=el('ul',''),f=el('form',''),n=el('input',''),t=el('input',''),info=el('small','');
+  n.placeholder='Ton prénom';n.maxLength=30;n.required=true;n.value=store('mnl_nom')||'';t.placeholder='Ton commentaire';t.maxLength=300;t.required=true;
+  const send=el('button','btn','Publier');f.append(n,t,send,info);const close=button('Fermer',()=>s.remove());s.append(close,ul,f);c.append(s);
+  const list=async()=>{const r=await api('/rest/v1/commentaires?select=*&order=created_at.desc&limit=100&video_id=eq.'+v.id).catch(()=>null);if(!r?.ok){info.textContent='Commentaires indisponibles.';return}const d=await r.json();ul.textContent=d.length?'':'Sois le premier à commenter.';
+    d.forEach(x=>{const li=el('li','',x.texte);li.prepend(el('b','',x.nom));if(token)li.append(sure('Supprimer',async()=>{await api('/rest/v1/commentaires?id=eq.'+x.id,{method:'DELETE'});list()}));ul.append(li)})};
+  f.onsubmit=async e=>{e.preventDefault();if(!n.value.trim()||!t.value.trim())return;send.disabled=true;store('mnl_nom',n.value);
+    const r=await api('/rest/v1/rpc/commenter',{method:'POST',body:JSON.stringify({p_video:v.id,p_qui:uid,p_nom:n.value,p_texte:t.value})}).catch(()=>null);
+    if(r?.ok&&await r.json()){t.value='';info.textContent='';list()}else info.textContent='Non publié. Réessaie plus tard.';send.disabled=false};
+  list();
 }
 $('vf').onsubmit=async e=>{e.preventDefault();const f=$('vv').files[0];if(!f)return;if(f.size>52428800){$('msg').textContent='Vidéo trop lourde : 50 Mo maximum.';return}
   $('msg').textContent='Envoi en cours…';const n=Date.now()+'.'+({'video/webm':'webm','video/quicktime':'mov'}[f.type]||'mp4');
