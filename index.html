@@ -167,10 +167,14 @@ async function load(){
       $('list').append(c)});
   }catch{$('empty').textContent='Impossible de charger les projets pour le moment.'}
 }
-const seen=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting?x.target.play().catch(()=>{}):x.target.pause()),{threshold:.6});
+// son activé d'emblée ; si le navigateur le refuse, il s'active au premier toucher
+let sound=true;
+const start=m=>{m.muted=!sound;m.play().catch(()=>{m.muted=true;m.play().catch(()=>{})})};
+const seen=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting?start(x.target):x.target.pause()),{threshold:.6});
+addEventListener('click',e=>{if(!sound||e.target.tagName==='VIDEO')return;document.querySelectorAll('.clip video').forEach(m=>{if(!m.paused)m.muted=false})},true);
 async function videos(){
   try{const r=await api('/rest/v1/videos?select=*&order=created_at.desc');if(!r.ok)throw 0;const d=await r.json();$('feed').textContent=d.length?'':'Les vidéos arrivent bientôt.';
-    d.forEach(v=>{const c=el('div','clip'),m=el('video','');m.src=U+'/storage/v1/object/public/videos/'+v.chemin;m.loop=m.muted=m.playsInline=m.controls=true;m.preload='metadata';c.append(m,el('p','',v.titre));
+    d.forEach(v=>{const c=el('div','clip'),m=el('video','');m.src=U+'/storage/v1/object/public/videos/'+v.chemin;m.loop=m.playsInline=m.controls=true;m.onvolumechange=()=>{if(!m.paused&&navigator.userActivation?.hasBeenActive!==false)sound=!m.muted};m.preload='metadata';c.append(m,el('p','',v.titre));
       if(token)c.append(sure('Retirer',async()=>{await api('/storage/v1/object/videos/'+v.chemin,{method:'DELETE',body:'{}'});await api('/rest/v1/videos?id=eq.'+v.id,{method:'DELETE'});videos()}));
       const side=el('div','side'),round=(t,label,f)=>{const b=el('button','');b.innerHTML=t;b.type='button';b.setAttribute('aria-label',label);b.onclick=()=>f(b);side.append(b);return b};
       const like=round('<svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4 4 0 018-2 4 4 0 018 2c0 6-8 11-8 11z"/></svg><span>'+v.likes+'</span>','J’aime',async b=>{const r=await api('/rest/v1/rpc/aimer',{method:'POST',body:JSON.stringify({p_video:v.id,p_qui:uid})});if(!r.ok)return;const n=await r.json(),on=n>v.likes;v.likes=n;store('l'+v.id,on?'1':'');b.querySelector('span').textContent=n;b.classList.toggle('on',on)});
